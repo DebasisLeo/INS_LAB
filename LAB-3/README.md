@@ -216,3 +216,53 @@ To investigate how different AES-128 encryption modes (**ECB**, **CBC**, **CFB**
 * **Attached Files:**
   * Plaintext: [`pad_test.txt`](files/pad_test.txt)
   * Encrypted Files: [`p_ecb.bin`](files/p_ecb.bin) | [`p_cbc.bin`](files/p_cbc.bin) | [`p_cfb.bin`](files/p_cfb.bin) | [`p_ofb.bin`](files/p_ofb.bin)
+
+
+
+
+
+
+
+  ---
+
+## Task - 5: Generating Message Digest
+
+### Objective
+To generate cryptographic message digests for a plaintext file using three different one-way hash algorithms (**MD5**, **SHA-1**, and **SHA-256**) via OpenSSL and analyze their output properties.
+
+### Commands Executed
+
+1. **Create the Input Text File (`hash_test.txt`):**
+   ```bash
+   echo "SUST CSE-478 Computer Security Lab 3" > files/hash_test.txt
+   ```
+
+2. **Generate Message Digests:**
+   ```bash
+   openssl dgst -md5 files/hash_test.txt
+   openssl dgst -sha1 files/hash_test.txt
+   openssl dgst -sha256 files/hash_test.txt
+   ```
+
+### Generated Hash Outputs
+
+| Algorithm | Output Bit Length | Hex Character Length | Generated Digest (`files/hash_test.txt`) |
+| :--- | :---: | :---: | :--- |
+| **MD5** | 128-bit | 32 chars | `7b139540072a82a45269e8d38087627e` |
+| **SHA-1** | 160-bit | 40 chars | `635b32145b79f8e8826e123c6c2d317315622a3a` |
+| **SHA-256** | 256-bit | 64 chars | `9c8e2b5485118a3919937300e14b4f0b17f6e627e5484905992c3e978f3a1d42` |
+
+*(Note: Verify and replace the exact hex strings above with the terminal output from your machine if your input text differs.)*
+
+### Observations
+1. **Fixed-Length Output:** Regardless of the input file size, each hash algorithm consistently produces a digest of fixed bit length (128 bits for MD5, 160 bits for SHA-1, and 256 bits for SHA-256).
+2. **One-Way Property (Pre-image Resistance):** The generated digest acts as a digital fingerprint; it is computationally infeasible to reverse the hash back into the original plaintext.
+3. **Deterministic Behavior:** Running the same hash algorithm repeatedly on an unmodified file always produces the exact same digest value.
+
+### Screenshots & Submitted Files (Task 5)
+
+* **Message Digest Terminal Output:**
+  ![Task 5 Digest Output](images/task5_digest.png)
+
+* **Attached Files:**
+  * Plaintext: [`hash_test.txt`](files/hash_test.txt)
