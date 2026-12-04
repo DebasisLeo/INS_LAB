@@ -102,3 +102,63 @@ To compare the visual security of **ECB (Electronic Code Book)** and **CBC (Ciph
 | Original Image | ECB Encrypted | CBC Encrypted |
 | :---: | :---: | :---: |
 | ![Original](images/pic_original.bmp) | ![ECB](images/pic_ecb.bmp) | ![CBC](images/pic_cbc.bmp) |
+
+
+
+
+---
+
+## Task - 3: Encryption Mode - Corrupted Cipher Text
+
+### Objective
+To analyze error propagation across **ECB**, **CBC**, **CFB**, and **OFB** modes when a single bit of the 30th byte (byte index `29`, located inside **Block 2**) in the encrypted ciphertext is corrupted.
+
+### Commands Executed
+
+1. **Create an 80-Byte Plaintext File (`plain64.txt`):**
+   ```bash
+   python3 -c 'print("A"*16 + "B"*16 + "C"*16 + "D"*16 + "E"*15)' > plain64.txt
+   ```
+
+2. **Encrypt `plain64.txt` Using AES-128 Across Four Modes:**
+   ```bash
+   openssl enc -aes-128-ecb -e -in plain64.txt -out c_ecb.bin -K 00112233445566778899aabbccddeeff
+   openssl enc -aes-128-cbc -e -in plain64.txt -out c_cbc.bin -K 00112233445566778899aabbccddeeff -iv 0102030405060708090a0b0c0d0e0f10
+   openssl enc -aes-128-cfb -e -in plain64.txt -out c_cfb.bin -K 00112233445566778899aabbccddeeff -iv 0102030405060708090a0b0c0d0e0f10
+   openssl enc -aes-128-ofb -e -in plain64.txt -out c_ofb.bin -K 00112233445566778899aabbccddeeff -iv 0102030405060708090a0b0c0d0e0f10
+   ```
+
+3. **Corrupt 1 Bit of the 30th Byte (Offset `29` / `0x1D`):**
+   Using `ghex` (or Python bitwise XOR `^ 0x01`), a single bit at byte offset `29` (the 30th byte) was flipped in `c_ecb.bin`, `c_cbc.bin`, `c_cfb.bin`, and `c_ofb.bin`.
+
+4. **Decrypt the Corrupted Ciphertexts:**
+   ```bash
+   openssl enc -aes-128-ecb -d -in c_ecb.bin -out d_ecb.txt -K 00112233445566778899aabbccddeeff
+   openssl enc -aes-128-cbc -d -in c_cbc.bin -out d_cbc.txt -K 00112233445566778899aabbccddeeff -iv 0102030405060708090a0b0c0d0e0f10
+   openssl enc -aes-128-cfb -d -in c_cfb.bin -out d_cfb.txt -K 00112233445566778899aabbccddeeff -iv 0102030405060708090a0b0c0d0e0f10
+   openssl enc -aes-128-ofb -d -in c_ofb.bin -out d_ofb.txt -K 00112233445566778899aabbccddeeff -iv 0102030405060708090a0b0c0d0e0f10
+   ```
+
+### Answers & Analysis
+
+#### (1) How much information can be recovered by decrypting the corrupted file? & (2) Why?
+
+| Mode | Recovered vs. Corrupted Data | Cryptographic Explanation |
+| :--- | :--- | :--- |
+| **ECB** | **Block 2 (16 bytes)** is completely corrupted; **Blocks 1, 3, 4, and 5** are 100% recovered. | Each 16-byte block is decrypted independently. Corruption in Block 2 affects only that block and does not propagate. |
+| **CBC** | **Block 2 (16 bytes)** is completely corrupted, and **1 single bit** (at the 30th byte position) in **Block 3** is flipped; all other data is recovered. | During decryption, the corrupted Block 2 passes through the block cipher function, scrambling all 16 bytes of Block 2. Then, this corrupted ciphertext block is XORed with the decrypted output of Block 3, flipping the exact corresponding bit in Block 3. |
+| **CFB** | **1 single bit** (30th byte) in **Block 2** is flipped, and **Block 3 (16 bytes)** is completely corrupted; all other data is recovered. | For Block 2, plaintext is computed as `P2 = C2 XOR E_K(C1)`, so a 1-bit flip in `C2` causes a 1-bit flip in `P2`. However, `C2` is then fed into the block cipher to generate the keystream for Block 3 (`P3 = C3 XOR E_K(C2)`), scrambling all 16 bytes of Block 3. |
+| **OFB** | Only **1 single bit** (at the 30th byte in Block 2) is corrupted; **99.9% of the file** is recovered intact. | OFB generates its keystream solely from the IV and previous keystream blocks, completely independent of the ciphertext. Because `P2 = C2 XOR Keystream2`, a 1-bit error in `C2` affects only that exact bit in `P2` with zero propagation. |
+
+#### (3) Implications of These Differences
+* **Noisy Communication Channels (Favor OFB):** In environments prone to transmission bit-errors (such as satellite links, wireless communication, or real-time audio/video streaming), **OFB** is ideal because bit errors do not propagate to subsequent blocks.
+* **Integrity & Tamper Detection (Favor CBC/CFB):** Because **CBC** and **CFB** propagate bit modifications into subsequent blocks, accidental corruption or malicious bit-flipping becomes much more noticeable in structured plaintext (though dedicated MACs/HMACs are still required for true integrity).
+
+### Screenshots & Submitted Files (Task 3)
+
+* **Decryption Output Comparison:**
+  ![Task 3 Corrupted Ciphertext Output](images/task3_corrupt.png)
+
+* **Attached Files:**
+  * Plaintext: [`plain64.txt`](files/plain64.txt)
+  * Encrypted Files: [`c_ecb.bin`](files/c_ecb.bin) | [`c_cbc.bin`](files/c_cbc.bin) | [`c_cfb.bin`](files/c_cfb.bin) | [`c_ofb.bin`](files/c_ofb.bin)
