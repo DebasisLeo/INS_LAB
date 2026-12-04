@@ -101,4 +101,4 @@ To compare the visual security of **ECB (Electronic Code Book)** and **CBC (Ciph
 
 | Original Image | ECB Encrypted | CBC Encrypted |
 | :---: | :---: | :---: |
-| ![Original](images/pic_original.png) | ![ECB](images/pic_ecb.png) | ![CBC](images/pic_cbc.png) |
+| ![Original](images/pic_original.bmp) | ![ECB](images/pic_ecb.bmp) | ![CBC](images/pic_cbc.bmp) |
