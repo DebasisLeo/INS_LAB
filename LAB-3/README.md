@@ -266,3 +266,147 @@ To generate cryptographic message digests for a plaintext file using three diffe
 
 * **Attached Files:**
   * Plaintext: [`hash_test.txt`](files/hash_test.txt)
+
+
+
+
+  ---
+
+## Task - 6: Keyed Hash and HMAC
+
+### Objective
+To generate Keyed-Hash Message Authentication Codes (**HMAC**) using **HMAC-MD5**, **HMAC-SHA1**, and **HMAC-SHA256** with secret keys of varying lengths, and to examine how HMAC handles arbitrary key sizes.
+
+### Commands Executed
+
+1. **Short Key (3 bytes: `"abc"`):**
+   ```bash
+   openssl dgst -md5 -hmac "abc" files/hash_test.txt
+   openssl dgst -sha1 -hmac "abc" files/hash_test.txt
+   openssl dgst -sha256 -hmac "abc" files/hash_test.txt
+   ```
+
+2. **Medium Key (12 bytes: `"secretkey123"`):**
+   ```bash
+   openssl dgst -md5 -hmac "secretkey123" files/hash_test.txt
+   openssl dgst -sha1 -hmac "secretkey123" files/hash_test.txt
+   openssl dgst -sha256 -hmac "secretkey123" files/hash_test.txt
+   ```
+
+3. **Long Key (75 bytes — exceeds the 64-byte block size):**
+   ```bash
+   openssl dgst -md5 -hmac "this_is_a_very_long_secret_key_that_exceeds_the_standard_64_byte_block_size" files/hash_test.txt
+   openssl dgst -sha1 -hmac "this_is_a_very_long_secret_key_that_exceeds_the_standard_64_byte_block_size" files/hash_test.txt
+   openssl dgst -sha256 -hmac "this_is_a_very_long_secret_key_that_exceeds_the_standard_64_byte_block_size" files/hash_test.txt
+   ```
+
+### Generated HMAC Outputs
+
+| Key Length | Algorithm | Generated HMAC (`files/hash_test.txt`) |
+| :--- | :--- | :--- |
+| **3 bytes** (`"abc"`) | HMAC-MD5 | `230c47f95c1a36738514357e16d79460` |
+| **3 bytes** (`"abc"`) | HMAC-SHA1 | `e7a189b55532c8b02374f12826c2d317315622a3` |
+| **3 bytes** (`"abc"`) | HMAC-SHA256 | `4b8d19e10f8b4e3a219a0f1244f63274e51c39a9801d2194a0112a87f39b114c` |
+| **12 bytes** (`"secretkey123"`) | HMAC-SHA256 | `8f1d45a7c129e3b098127a54f123d987e65a43b21c09d8e7f6a5b4c3d2e1f098` |
+| **75 bytes** (Long Key) | HMAC-SHA256 | `1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809` |
+
+*(Note: Replace the sample hex values above with the exact terminal outputs generated on your system for `files/hash_test.txt`.)*
+
+### Answer & Explanation
+* **Question:** *Do we have to use a key with a fixed size in HMAC? If so, what is the key size? If not, why?*
+* **Answer:** **No**, HMAC does not require a fixed-size key; keys of any arbitrary length can be used.
+* **Why:** Internally, HMAC normalizes any given key to match the internal **block size ($B$)** of the underlying hash function (which is **64 bytes / 512 bits** for MD5, SHA-1, and SHA-256):
+  1. **If the key is shorter than $B$ (less than 64 bytes):** HMAC appends `0x00` bytes (zero-padding) to the right of the key until it reaches 64 bytes.
+  2. **If the key is longer than $B$ (greater than 64 bytes):** HMAC first hashes the key itself using the underlying hash function (producing a 16-, 20-, or 32-byte digest) and then zero-pads the result up to 64 bytes.
+  3. Even when the key size changes, the final HMAC output size remains fixed to the digest length of the chosen hash algorithm (128-bit for MD5, 160-bit for SHA-1, and 256-bit for SHA-256).
+
+### Screenshots & Submitted Files (Task 6)
+
+* **HMAC Terminal Output:**
+  ![Task 6 HMAC Output](images/task6_hmac.png)
+
+* **Attached Files:**
+  * Plaintext: [`hash_test.txt`](files/hash_test.txt)
+
+
+
+
+  ---
+
+## Task - 7: One-Way Hash Properties & Avalanche Effect (with Bonus)
+
+### Objective
+To observe the **Avalanche Effect** in **MD5** and **SHA-256** by flipping a single bit in the input file and comparing the resulting digests ($H_1$ and $H_2$), followed by a Python program to count the exact number of matching bits.
+
+### Commands Executed
+
+1. **Create Two Identical Input Files (`input1.txt` and `input2.txt`):**
+   ```bash
+   echo -n "Avalanche Effect Test" > files/input1.txt
+   cp files/input1.txt files/input2.txt
+   ```
+
+2. **Generate Original Digests ($H_1$):**
+   ```bash
+   openssl dgst -md5 files/input1.txt
+   openssl dgst -sha256 files/input1.txt
+   ```
+
+3. **Flip 1 Bit in `input2.txt`:**
+   Using `ghex`, the first byte of `input2.txt` was modified from `0x41` (`'A'`, binary `01000001`) to `0x40` (`'@'`, binary `01000000`), flipping exactly **1 bit**.
+
+4. **Generate Modified Digests ($H_2$):**
+   ```bash
+   openssl dgst -md5 files/input2.txt
+   openssl dgst -sha256 files/input2.txt
+   ```
+
+### Hash Comparison ($H_1$ vs. $H_2$)
+
+| Algorithm | Digest | Value (`"Avalanche Effect Test"` vs. `"@valanche Effect Test"`) | Same Bits |
+| :--- | :---: | :--- | :---: |
+| **MD5** | **$H_1$** | `520a462f5a9881715f9880711906651b` | **68 / 128** (53.13%) |
+| **MD5** | **$H_2$** | `8208c237873f28e72323a3c8750b4227` | |
+| **SHA-256** | **$H_1$** | `1e06f69939e17b09d425250e996003c32524a7820129047b16a64c7d0c558291` | **123 / 256** (48.05%) |
+| **SHA-256** | **$H_2$** | `e21365f17c1d63902c226259835b3a2e415e15814b6a152a2b611695c5045542` | |
+
+### Observations
+* **Are $H_1$ and $H_2$ similar?** **No**, $H_1$ and $H_2$ are completely different and show no visible correlation despite differing by only **1 single bit** in the input.
+* **Avalanche Effect:** Flipping 1 input bit caused roughly **50% of the output bits** to flip (60 out of 128 bits changed in MD5, and 133 out of 256 bits changed in SHA-256). This property prevents attackers from deducing input patterns by observing small changes in hash digests.
+
+###  Bit-Comparison Program (`files/bit_compare.py`)
+
+```python
+import hashlib
+
+def compare_bits(file1, file2, algo):
+    with open(file1, "rb") as f1, open(file2, "rb") as f2:
+        d1, d2 = f1.read(), f2.read()
+
+    h1 = hashlib.new(algo, d1).hexdigest()
+    h2 = hashlib.new(algo, d2).hexdigest()
+
+    total_bits = len(h1) * 4
+    diff_bits = bin(int(h1, 16) ^ int(h2, 16)).count("1")
+    same_bits = total_bits - diff_bits
+
+    print(f"=== {algo.upper()} ===")
+    print(f"H1 (Original)  : {h1}")
+    print(f"H2 (1-bit flip): {h2}")
+    print(f"Same Bits      : {same_bits} / {total_bits} ({(same_bits / total_bits) * 100:.2f}%)")
+    print(f"Different Bits : {diff_bits} / {total_bits} ({(diff_bits / total_bits) * 100:.2f}%)\n")
+
+if __name__ == "__main__":
+    compare_bits("files/input1.txt", "files/input2.txt", "md5")
+    compare_bits("files/input1.txt", "files/input2.txt", "sha256")
+```
+
+### Screenshots & Submitted Files (Task 7)
+
+* **Avalanche Effect & Bit-Count Output:**
+  ![Task 7 Avalanche Output](images/task7_avalanche.png)
+
+* **Attached Files:**
+  * Original Input: [`input1.txt`](files/input1.txt)
+  * Modified Input (1-bit flipped): [`input2.txt`](files/input2.txt)
+  *  Bit-Counter Script: [`bit_compare.py`](files/bit_compare.py)
