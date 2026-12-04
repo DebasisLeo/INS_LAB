@@ -162,3 +162,57 @@ To analyze error propagation across **ECB**, **CBC**, **CFB**, and **OFB** modes
 * **Attached Files:**
   * Plaintext: [`plain64.txt`](files/plain64.txt)
   * Encrypted Files: [`c_ecb.bin`](files/c_ecb.bin) | [`c_cbc.bin`](files/c_cbc.bin) | [`c_cfb.bin`](files/c_cfb.bin) | [`c_ofb.bin`](files/c_ofb.bin)
+
+
+
+
+
+  ---
+
+## Task - 4: Padding
+
+### Objective
+To investigate how different AES-128 encryption modes (**ECB**, **CBC**, **CFB**, and **OFB**) handle plaintext whose size is not a multiple of the 16-byte block size, and to identify which modes require padding.
+
+### Commands Executed
+
+1. **Create a 20-Byte Plaintext File (`pad_test.txt`):**
+   ```bash
+   echo -n "12345678901234567890" > files/pad_test.txt
+   ```
+
+2. **Encrypt Using ECB, CBC, CFB, and OFB Modes:**
+   ```bash
+   openssl enc -aes-128-ecb -e -in files/pad_test.txt -out files/p_ecb.bin -K 00112233445566778899aabbccddeeff
+   openssl enc -aes-128-cbc -e -in files/pad_test.txt -out files/p_cbc.bin -K 00112233445566778899aabbccddeeff -iv 0102030405060708090a0b0c0d0e0f10
+   openssl enc -aes-128-cfb -e -in files/pad_test.txt -out files/p_cfb.bin -K 00112233445566778899aabbccddeeff -iv 0102030405060708090a0b0c0d0e0f10
+   openssl enc -aes-128-ofb -e -in files/pad_test.txt -out files/p_ofb.bin -K 00112233445566778899aabbccddeeff -iv 0102030405060708090a0b0c0d0e0f10
+   ```
+
+3. **Verify Output File Sizes:**
+   ```bash
+   ls -l files/pad_test.txt files/p_*.bin
+   ```
+
+### Observations & Explanation
+
+| Mode | Original Size | Encrypted Size | Padding Added? |
+| :--- | :---: | :---: | :---: |
+| **ECB** | 20 bytes | **32 bytes** | **Yes** (12 bytes PKCS#7 padding) |
+| **CBC** | 20 bytes | **32 bytes** | **Yes** (12 bytes PKCS#7 padding) |
+| **CFB** | 20 bytes | **20 bytes** | **No** |
+| **OFB** | 20 bytes | **20 bytes** | **No** |
+
+* **Why ECB and CBC Require Padding:**
+  ECB and CBC operate strictly as **block ciphers**, meaning the plaintext is fed directly into the AES block cipher function. Because AES processes fixed 16-byte blocks, a 20-byte input leaves an incomplete 4-byte second block. OpenSSL automatically appends 12 bytes of PKCS#7 padding (`0x0c`) to fill the second block to 32 bytes.
+* **Why CFB and OFB Do Not Require Padding:**
+  CFB and OFB convert the underlying block cipher into a **stream cipher**. Instead of encrypting the plaintext directly with the block function, they encrypt the IV/feedback state to generate a pseudo-random **keystream**, which is then bitwise **XORed** with the plaintext. Because XOR operates bit-by-bit (or byte-by-byte), it works on inputs of any arbitrary length without needing block alignment.
+
+### Screenshots & Submitted Files (Task 4)
+
+* **File Size Comparison Output:**
+  ![Task 4 Padding Output](images/task4_padding.png)
+
+* **Attached Files:**
+  * Plaintext: [`pad_test.txt`](files/pad_test.txt)
+  * Encrypted Files: [`p_ecb.bin`](files/p_ecb.bin) | [`p_cbc.bin`](files/p_cbc.bin) | [`p_cfb.bin`](files/p_cfb.bin) | [`p_ofb.bin`](files/p_ofb.bin)
